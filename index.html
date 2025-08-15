@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Magische Miesmuschel</title>
+  <style>
+    :root {
+      --bg:#0b1324; --fg:#e7f0ff; --muted:#9fb2d4; --card:#111a31; --btn:#2b5fff; --btnText:#fff;
+    }
+    html,body{height:100%}
+    body{
+      margin:0; background:radial-gradient(1200px 800px at 80% -10%, #223259 0%, #0b1324 60%);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, Ubuntu, Cantarell, Arial;
+      color:var(--fg); display:flex; align-items:center; justify-content:center; padding:24px;
+    }
+    .card{
+      width: min(900px, 95vw); background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+      border:1px solid rgba(255,255,255,0.12); border-radius:24px; padding:26px; box-shadow:0 20px 60px rgba(0,0,0,0.35);
+      backdrop-filter: blur(10px);
+    }
+    h1{font-size:clamp(22px, 4.2vw, 34px); margin:0 0 8px 0; letter-spacing:0.3px}
+    p.lead{color:var(--muted); margin:0 0 18px 0; font-size:clamp(14px, 2.4vw, 18px)}
+    .row{display:flex; gap:20px; align-items:center; justify-content:space-between; flex-wrap:wrap}
+    .text{font-size:clamp(22px, 5vw, 38px); flex:1; min-width:240px}
+    .videoWrap{flex:0 0 auto; width:min(360px, 90vw); max-width:360px; position:relative}
+    video{width:100%; height:auto; border-radius:14px; border:1px solid rgba(255,255,255,0.15); background:#000}
+    .btns{margin-top:18px; display:flex; gap:10px; flex-wrap:wrap}
+    button{
+      appearance:none; border:none; background:var(--btn); color:var(--btnText);
+      font-weight:600; padding:12px 16px; border-radius:12px; cursor:pointer; font-size:16px;
+      box-shadow: 0 10px 25px rgba(43,95,255,0.35);
+    }
+    button.secondary{background:#2a3558; box-shadow:none}
+    .notice{margin-top:10px; color:var(--muted); font-size:13px}
+    .overlay{
+      position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+      background:rgba(0,0,0,0.35); border-radius:14px;
+    }
+    .overlay.show{display:flex}
+    .overlay button{background:#00d084; box-shadow:none; font-size:15px}
+  </style>
+</head>
+<body>
+  <main class="card" role="main">
+    <h1>Die magische Miesmuschel</h1>
+    <p class="lead">Stelle deine Frage … und folge den Antworten der Muschel.</p>
+
+    <div class="row">
+      <div class="text" id="answer">…</div>
+
+      <div class="videoWrap">
+        <video id="vid" preload="auto" playsinline></video>
+        <div class="overlay" id="overlay"><button id="tapBtn">🔊 Tippe für Ton</button></div>
+      </div>
+    </div>
+
+    <div class="btns">
+      <button id="nextBtn">Weiter</button>
+      <button class="secondary" id="replayBtn">🔁 Wiederholen</button>
+    </div>
+    <div class="notice" id="note"></div>
+  </main>
+
+  <script>
+    // Die MP4-Dateien müssen im selben Ordner wie diese HTML liegen
+    const SRC_NEIN = "nein.mp4";
+    const SRC_NOCHMAL = "nochmal.mp4";
+
+    const texts = ["Nein.", "Frag doch einfach nochmal."];
+    const sources = [SRC_NEIN, SRC_NOCHMAL];
+
+    let step = 0;
+    const answerEl = document.getElementById('answer');
+    const nextBtn  = document.getElementById('nextBtn');
+    const replayBtn= document.getElementById('replayBtn');
+    const note     = document.getElementById('note');
+    const vid      = document.getElementById('vid');
+    const overlay  = document.getElementById('overlay');
+    const tapBtn   = document.getElementById('tapBtn');
+
+    function setStep(i) {
+      step = i;
+      answerEl.textContent = texts[step];
+      vid.src = sources[step];
+      vid.currentTime = 0;
+    }
+
+    async function playWithAutoplayFallback() {
+      try {
+        vid.muted = false;
+        await vid.play();
+        overlay.classList.remove('show');
+        note.textContent = "";
+      } catch (e1) {
+        try {
+          vid.muted = true;
+          await vid.play();
+          overlay.classList.add('show');
+          note.textContent = "Hinweis: Manche Handys blockieren Autoplay mit Ton. Tippe auf '🔊 Tippe für Ton'.";
+        } catch (e2) {
+          overlay.classList.add('show');
+          note.textContent = "Tippe auf '🔊 Tippe für Ton', um die Muschel zu hören.";
+        }
+      }
+    }
+
+    tapBtn.addEventListener('click', async () => {
+      try {
+        vid.muted = false;
+        await vid.play();
+        overlay.classList.remove('show');
+        note.textContent = "";
+      } catch(e) {
+        console.warn(e);
+      }
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (step < 1) {
+        setStep(1);
+        playWithAutoplayFallback();
+        nextBtn.style.display = 'none';
+      }
+    });
+
+    replayBtn.addEventListener('click', () => {
+      vid.currentTime = 0;
+      playWithAutoplayFallback();
+    });
+
+    setStep(0);
+    playWithAutoplayFallback();
+  </script>
+</body>
+</html>
